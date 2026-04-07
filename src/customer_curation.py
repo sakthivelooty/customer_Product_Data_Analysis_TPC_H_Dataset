@@ -37,11 +37,17 @@ api_df = (orders.select("o_custkey", "o_orderdate")
                F.max("o_orderdate").alias("last_order"),
                F.count("*").alias("order_count")))
 
+
 api_df = api_df.withColumn(
     "purchase_freq_per_year",
-    F.round(F.col("order_count") / (F.datediff("last_order","first_order")/365.25),2)
+    F.round(F.when(
+        F.datediff("last_order","first_order") > 0,
+        F.round(
+            F.col("order_count") / (F.datediff("last_order","first_order")/365.25),
+            2
+        )
+    ).otherwise(0.0),2)
 )
-
 # api_df.display()
 
 # COMMAND ----------
@@ -93,7 +99,7 @@ cust_metrics = (api_df.join(cust_spend,cust_spend["c_custkey"] == api_df["o_cust
 
 TARGET_CUST = f"{ANALYTICS_DB}.customer_metrics_scd"
 
-if not spark._jsparkSession.catalog().tableExists(TARGET_CUST):
+if not spark.catalog.tableExists(TARGET_CUST):
     (cust_metrics
         .withColumn("_start_ts", F.current_timestamp())
         .withColumn("_end_ts", F.lit(None).cast("timestamp"))

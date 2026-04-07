@@ -120,7 +120,7 @@ TARGET_PRODUCT = f"{ANALYTICS_DB}.product_demand_scd"
 
 # COMMAND ----------
 
-if not spark._jsparkSession.catalog().tableExists(TARGET_PRODUCT):
+if not spark.catalog.tableExists(TARGET_PRODUCT):
     (product_metrics
         .withColumn("_start_ts", F.current_timestamp())
         .withColumn("_end_ts", F.lit(None).cast("timestamp"))
